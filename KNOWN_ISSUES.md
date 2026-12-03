@@ -66,3 +66,22 @@
 - evidence: `grep -rn -i explicitimports test Project.toml` prints nothing, so the claim that `check_no_stale_explicit_imports` passes is not checked.
 - kind: not verified
 - found: 2026-09-26
+
+## Found when the implicit families moved to GeometricSolvers
+
+### K8 · With the GeometricSolvers default, the step solve of the implicit families infers the abstract `GeometricSolvers.SolverStatus`, so `check_solver_status` dispatches at run time and each step allocates more.
+
+- location: `src/integrators/sirk.jl:285`
+- evidence: the step solves are `src/integrators/sirk.jl:285`, `siprk.jl:363`, `sisprk.jl:302`
+  and `wirk.jl:282`. The GeometricSolvers extension of GeometricIntegratorsBase 0.7.4 holds its
+  solver in a `held::Base.RefValue{Any}` (`ext/GeometricIntegratorsBaseGeometricSolversExt.jl:32`),
+  so `st = last(GS.solve!(held, x, params))` (line 81) is not inferred.
+  `Base.return_types(solve_with_status!, …)` on the integrator of `StochasticGLRK(1)` and of
+  `SRKw1()` gives `Any[GeometricSolvers.SolverStatus]`; with `solver = SimpleSolvers.Newton()` it
+  is concrete. One run on the Kubo `sdeproblem`, the difference of 1000 steps: `SIRK` allocates
+  3235 B per step on the default against 1875 B with `SimpleSolvers.Newton()`, `WIRK` 3667 B
+  against 1875 B. The trajectories are the same. The fix is upstream: a `::GS.SolverStatus{R}`
+  assertion on the solve result in the extension. No inference or allocation test of this package
+  needs the concrete type, so the call asserts none.
+- kind: upstream
+- found: 2026-12-03; the dispatcher's decision for the GeometricSolvers default
