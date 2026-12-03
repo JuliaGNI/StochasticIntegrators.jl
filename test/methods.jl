@@ -1,3 +1,4 @@
+using GeometricSolvers: GeometricSolvers
 using RungeKutta: Tableau, TableauLobattoIIIA, TableauLobattoIIIB
 using StochasticIntegrators
 using Test
@@ -107,6 +108,16 @@ end
     @test nstages(StochasticGLRK(3)) == 3
     @test truncation(StochasticGLRK(1)) == 0
     @test truncation(StochasticGLRK(1; K = 2)) == 2
+end
+
+@testset "$(rpad("Default solvers of the implicit families", 80))" begin
+    # each implicit family solves its stage equations with GeometricSolvers' Newton and a dense LU
+    for m in (StochasticGLRK(1), StochasticStoermerVerlet(), StochasticLobattoIIIABD2(), SRKw1())
+        s = default_solver(m)
+        @test s isa GeometricSolvers.Newton
+        @test s isa GeometricSolvers.Newton &&
+              s.linsolve isa GeometricSolvers.LUFactorization
+    end
 end
 
 @testset "$(rpad("Shared weights of a split tableau", 80))" begin

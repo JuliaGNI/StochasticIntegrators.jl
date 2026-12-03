@@ -38,7 +38,11 @@ import RungeKutta: AbstractTableau, Tableau, TableauGauss,
                    TableauLobattoIIIA, TableauLobattoIIIB, TableauLobattoIIID,
                    istrilstrict
 
-import SimpleSolvers: Newton, solve_with_status!
+# The implicit families answer a GeometricSolvers method as their `default_solver`. Loading
+# GeometricSolvers here also loads the extension of GeometricIntegratorsBase that builds the solver
+# from that method and extends SimpleSolvers' `solve_with_status!` for it.
+import GeometricSolvers
+import SimpleSolvers: solve_with_status!
 
 export StochasticMethod, SDEMethod, PSDEMethod, SPSDEMethod
 export convergence, truncation, nstages, noisedims

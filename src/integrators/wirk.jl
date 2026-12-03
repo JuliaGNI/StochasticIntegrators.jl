@@ -141,7 +141,9 @@ function GeometricIntegratorsBase.solversize(method::WIRK, problem::AbstractProb
     length(vec(initial_conditions(problem).q)) * nstages(method) * (1 + noisedims(problem))
 end
 
-GeometricIntegratorsBase.default_solver(::WIRK) = Newton()
+function GeometricIntegratorsBase.default_solver(::WIRK)
+    GeometricSolvers.Newton(; linsolve = GeometricSolvers.LUFactorization())
+end
 
 @doc raw"""
 Initial guess for the stage increments of a [`WIRK`](@ref) method: zero.
