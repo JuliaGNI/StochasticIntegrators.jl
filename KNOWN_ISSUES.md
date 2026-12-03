@@ -85,3 +85,12 @@
   needs the concrete type, so the call asserts none.
 - kind: upstream
 - found: 2026-12-03; the dispatcher's decision for the GeometricSolvers default
+
+### K9 · `docs/Project.toml` admits GeometricIntegrators 0.18, which cannot resolve with the GeometricIntegratorsBase floor.
+
+- location: `docs/Project.toml:13`
+- evidence: line 13 reads `GeometricIntegrators = "0.18, 0.19"`. GeometricIntegrators 0.18
+  requires GeometricIntegratorsBase 0.6, and `Project.toml` admits GeometricIntegratorsBase 0.7.4
+  and later only. `test/Project.toml` holds `"0.19"` for the same reason.
+- kind: defect
+- found: 2026-12-03
