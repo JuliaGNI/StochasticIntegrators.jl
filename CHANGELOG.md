@@ -51,6 +51,18 @@ written up here.
   that has no instance in the test. GeometricBase joins the `[deps]` of `test/Project.toml`, so
   the test imports it directly.
 
+### Performance
+
+- On the GeometricSolvers default, the step of the implicit families allocates: one
+  `integrate_step!` allocates 1360 B for `SIRK`, 1792 B for `WIRK`, 2576 B for `SIPRK` and
+  3232 B for `SISPRK` (GeometricIntegratorsBase 0.7.4, GeometricSolvers 0.1.3, Julia 1.13.4,
+  `--check-bounds=auto`). The cause is the run-time dispatch of the step solve in the
+  GeometricSolvers extension of GeometricIntegratorsBase (`KNOWN_ISSUES.md`, K8). With
+  `solver = SimpleSolvers.Newton()`, the default before this change, the step of these families
+  allocates nothing, as does the step of `SERK` and `WERK`. `scripts/step_allocations.jl` reports
+  the default's figures and asserts the zero for the other routes; SimpleSolvers joins
+  `scripts/Project.toml` for it.
+
 ## [0.3.3] — 2026-11-15
 
 ### Compatibility

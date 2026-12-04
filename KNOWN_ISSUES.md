@@ -82,8 +82,9 @@
   is concrete. One warm `integrate_step!`, the median of 30, in a cold process with
   `--check-bounds=auto` on Julia 1.13.4, allocates 1360 B for `SIRK`, 1792 B for `WIRK`, 2576 B
   for `SIPRK` and 3232 B for `SISPRK` on the default, and 0 B for each with
-  `solver = SimpleSolvers.Newton()`. `scripts/step_allocations.jl` asserts 0 B and fails for these
-  four families. GeometricIntegratorsBase `main` at 0abe2f4, which asserts the status as
+  `solver = SimpleSolvers.Newton()`. `scripts/step_allocations.jl` asserts 0 B for these four
+  families with `solver = SimpleSolvers.Newton()` and reports the default's figure with no
+  assertion. GeometricIntegratorsBase `main` at 0abe2f4, which asserts the status as
   `GS.SolverStatus{R}` (JuliaGNI/GeometricIntegratorsBase.jl#70, not released), gives 992, 1424,
   2208 and 2864 B: the assertion removes 368 B per step, and the run-time dispatch on the held
   solver keeps the rest. The trajectories are the same on both solvers.
