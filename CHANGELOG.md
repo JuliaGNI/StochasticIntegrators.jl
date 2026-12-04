@@ -16,23 +16,52 @@ written up here.
 
 ### Compatibility
 
-- The floors rise to GeometricBase 0.15.5 (from 0.15.0) and GeometricIntegratorsBase 0.7.2
-  (from 0.6.9): `"0.15.0"` → `"0.15.5"` and `"0.6.9, 0.7"` → `"0.7.2"`. The new test calls
-  `GeometricBase.interface_violations`, which first appears in GeometricBase 0.15.4, and its
-  method for `GeometricMethod`, which first appears in GeometricIntegratorsBase 0.7.2. GeometricBase
-  0.15.5 is the version the test ran against. GeometricIntegratorsBase 0.6 is no longer admitted.
+- The floors rise to GeometricBase 0.15.5 (from 0.15.0) and GeometricIntegratorsBase 0.7.4
+  (from 0.6.9): `"0.15.0"` → `"0.15.5"` and `"0.6.9, 0.7"` → `"0.7.4"`. The new interface test
+  calls `GeometricBase.interface_violations`, which first appears in GeometricBase 0.15.4, and its
+  method for `GeometricMethod`, which first appears in GeometricIntegratorsBase 0.7.2. The
+  GeometricSolvers default of the implicit families needs GeometricIntegratorsBase 0.7.4, the
+  first version that accepts a GeometricSolvers method as the answer of `default_solver`.
+  GeometricBase 0.15.5 is the version the test ran against. GeometricIntegratorsBase 0.6 is no
+  longer admitted.
 - The tests run against GeometricIntegrators 0.19 only: `test/Project.toml` `"0.18.6, 0.19"` →
   `"0.19"`, because GeometricIntegrators 0.18 requires GeometricIntegratorsBase 0.6 and cannot
   resolve with the new floor. `InteractiveUtils` is a test dependency.
+- **Julia 1.13 is the floor** (`[compat] julia = "1.13"`, from 1.12), because every registered
+  version of GeometricSolvers, and GeometricIntegratorsBase from 0.7.3, admit Julia 1.13 and
+  later only. A caller on Julia 1.12 can no longer install this version.
+- GeometricSolvers 0.1.2 is a dependency (`[compat]` `"0.1.2"`). SimpleSolvers stays a
+  dependency: the step solves call its `solve_with_status!`, which the GeometricSolvers extension
+  of GeometricIntegratorsBase extends.
 
 ### Changed
 
+- The implicit families `SIRK`, `SIPRK`, `SISPRK` and `WIRK` solve their stage equations with
+  GeometricSolvers' `Newton` and an LU factorisation by default, in place of SimpleSolvers'
+  `Newton()`. GeometricSolvers' `Newton()` takes the full Newton step, where SimpleSolvers'
+  searches the line, and stops after at most 100 iterations, where SimpleSolvers' stops after
+  1000. On the Kubo oscillator tests of the six implicit methods that the energy tests run, the two
+  defaults give the same trajectory. A caller who passes `solver = SimpleSolvers.Newton()` still
+  gets SimpleSolvers' solver, and a caller who needs more iterations passes `max_iterations`.
+  `test/methods.jl` checks the default of one instance of each implicit family.
 - `test/quality/interface.jl`, in the group `core`, checks that one instance of each method type
   of this package (`SERK`, `SIRK`, `SIPRK`, `SISPRK`, `WERK`, `WIRK`) keeps the `AbstractMethod`
   contract: `GeometricBase.interface_violations` returns no entry. A second check walks the
   subtypes of `GeometricBase.AbstractMethod` and fails for a concrete method type of this package
   that has no instance in the test. GeometricBase joins the `[deps]` of `test/Project.toml`, so
   the test imports it directly.
+
+### Performance
+
+- On the GeometricSolvers default, the step of the implicit families allocates: one
+  `integrate_step!` allocates 1360 B for `SIRK`, 1792 B for `WIRK`, 2576 B for `SIPRK` and
+  3232 B for `SISPRK` (GeometricIntegratorsBase 0.7.4, GeometricSolvers 0.1.3, Julia 1.13.4,
+  `--check-bounds=auto`). The cause is the run-time dispatch of the step solve in the
+  GeometricSolvers extension of GeometricIntegratorsBase (`KNOWN_ISSUES.md`, K8). With
+  `solver = SimpleSolvers.Newton()`, the default before this change, the step of these families
+  allocates nothing, as does the step of `SERK` and `WERK`. `scripts/step_allocations.jl` reports
+  the default's figures and asserts the zero for the other routes; SimpleSolvers joins
+  `scripts/Project.toml` for it.
 
 ## [0.3.3] — 2026-11-15
 

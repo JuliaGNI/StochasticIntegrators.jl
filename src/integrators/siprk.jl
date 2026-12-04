@@ -177,7 +177,9 @@ function GeometricIntegratorsBase.solversize(method::SIPRK, problem::AbstractPro
     2 * length(vec(initial_conditions(problem).q)) * nstages(method)
 end
 
-GeometricIntegratorsBase.default_solver(::SIPRK) = Newton()
+function GeometricIntegratorsBase.default_solver(::SIPRK)
+    GeometricSolvers.Newton(; linsolve = GeometricSolvers.LUFactorization())
+end
 
 """
 Initial guess for the stage increments of a [`SIPRK`](@ref) method, from the same explicit R2

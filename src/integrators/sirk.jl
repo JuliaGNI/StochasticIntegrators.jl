@@ -138,7 +138,9 @@ function GeometricIntegratorsBase.solversize(method::SIRK, problem::AbstractProb
     length(vec(initial_conditions(problem).q)) * nstages(method)
 end
 
-GeometricIntegratorsBase.default_solver(::SIRK) = Newton()
+function GeometricIntegratorsBase.default_solver(::SIRK)
+    GeometricSolvers.Newton(; linsolve = GeometricSolvers.LUFactorization())
+end
 
 @doc raw"""
 Initial guess for the stage increments of a [`SIRK`](@ref) method.

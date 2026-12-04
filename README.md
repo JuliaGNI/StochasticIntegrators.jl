@@ -55,8 +55,12 @@ trusting a result:
   — including the two that deliberately fail one set.
 - `convergence_order.jl` measures the mean-square convergence order on the Kubo oscillator against
   its closed-form solution.
-- `step_allocations.jl` measures the per-step allocations of all six families, and asserts that
-  `integrate_step!` allocates nothing.
+- `step_allocations.jl` measures the per-step allocations of all six families. On the default
+  solver, GeometricSolvers' `Newton()`, each `integrate_step!` of the implicit families `SIRK`,
+  `WIRK`, `SIPRK` and `SISPRK` allocates 1360 to 3232 bytes with GeometricIntegratorsBase 0.7.4
+  (`KNOWN_ISSUES.md`, K8); the script reports these figures. With
+  `solver = SimpleSolvers.Newton()` the step of these four families allocates nothing, as does the
+  step of the two explicit families `SERK` and `WERK`; the script asserts both.
 
 ## Development
 
