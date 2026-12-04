@@ -114,7 +114,6 @@ end
     # each implicit family solves its stage equations with GeometricSolvers' Newton and a dense LU
     for m in (StochasticGLRK(1), StochasticStoermerVerlet(), StochasticLobattoIIIABD2(), SRKw1())
         s = default_solver(m)
-        @test s isa GeometricSolvers.Newton
         @test s isa GeometricSolvers.Newton &&
               s.linsolve isa GeometricSolvers.LUFactorization
     end

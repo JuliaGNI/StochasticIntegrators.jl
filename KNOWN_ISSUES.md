@@ -69,22 +69,26 @@
 
 ## Found when the implicit families moved to GeometricSolvers
 
-### K8 · With the GeometricSolvers default, the step solve of the implicit families infers the abstract `GeometricSolvers.SolverStatus`, so `check_solver_status` dispatches at run time and each step allocates more.
+### K8 · With the GeometricSolvers default, the step solve of the implicit families dispatches at run time, so `integrate_step!` of `SIRK`, `SIPRK`, `SISPRK` and `WIRK` allocates.
 
 - location: `src/integrators/sirk.jl:285`
 - evidence: the step solves are `src/integrators/sirk.jl:285`, `siprk.jl:363`, `sisprk.jl:302`
   and `wirk.jl:282`. The GeometricSolvers extension of GeometricIntegratorsBase 0.7.4 holds its
   solver in a `held::Base.RefValue{Any}` (`ext/GeometricIntegratorsBaseGeometricSolversExt.jl:32`),
-  so `st = last(GS.solve!(held, x, params))` (line 81) is not inferred.
+  because a typed field would make a type cycle, so `GS.solve!(held, x, params)` (line 81)
+  dispatches at run time. In 0.7.4 its status is not inferred either:
   `Base.return_types(solve_with_status!, …)` on the integrator of `StochasticGLRK(1)` and of
   `SRKw1()` gives `Any[GeometricSolvers.SolverStatus]`; with `solver = SimpleSolvers.Newton()` it
-  is concrete. One run on the Kubo `sdeproblem`, the difference of 1000 steps: `SIRK` allocates
-  3235 B per step on the default against 1875 B with `SimpleSolvers.Newton()`, `WIRK` 3667 B
-  against 1875 B. The trajectories are the same. The fix is upstream: a `::GS.SolverStatus{R}`
-  assertion on the solve result in the extension. No inference or allocation test of this package
-  needs the concrete type, so the call asserts none.
+  is concrete. One warm `integrate_step!`, the median of 30, in a cold process with
+  `--check-bounds=auto` on Julia 1.13.4, allocates 1360 B for `SIRK`, 1792 B for `WIRK`, 2576 B
+  for `SIPRK` and 3232 B for `SISPRK` on the default, and 0 B for each with
+  `solver = SimpleSolvers.Newton()`. `scripts/step_allocations.jl` asserts 0 B and fails for these
+  four families. GeometricIntegratorsBase `main` at 0abe2f4, which asserts the status as
+  `GS.SolverStatus{R}` (JuliaGNI/GeometricIntegratorsBase.jl#70, not released), gives 992, 1424,
+  2208 and 2864 B: the assertion removes 368 B per step, and the run-time dispatch on the held
+  solver keeps the rest. The trajectories are the same on both solvers.
 - kind: upstream
-- found: 2026-12-03; the dispatcher's decision for the GeometricSolvers default
+- found: #46
 
 ### K9 · `docs/Project.toml` admits GeometricIntegrators 0.18, which cannot resolve with the GeometricIntegratorsBase floor.
 
