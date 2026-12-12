@@ -128,9 +128,11 @@ To add a family for, say, an `SDEProblem`:
    Note `noisedims(problem)`: the noise dimension comes from the problem, via its noise process.
 
 3. **For an implicit method**, add `nlsolution(cache) = cache.x`, `default_solver`, `solversize`,
-   and the `components!` / `residual!` pair.
+   and the `components!` / `residual!` pair; its `integrate_step!` (step 4) solves through
+   `solve_step!`.
 
-4. **Define `integrate_step!`**, beginning with `sample_noise!(int, sol)`:
+4. **Define `integrate_step!`**, beginning with `sample_noise!(int, sol)`. The step of an explicit
+   method ends with its update:
 
    ```julia
    function GeometricIntegratorsBase.integrate_step!(sol, history, params,
@@ -138,6 +140,21 @@ To add a family for, say, an `SDEProblem`:
        sample_noise!(int, sol)
        ...
        update_solution!(sol.q, ...)
+   end
+   ```
+
+   The step of an implicit method calls `solve_step!(int, sol, params)` and returns its status,
+   the `GeometricSolvers.SolverStatus` of the solve, from which the run writes `sol.retcode` and
+   `sol.stats`:
+
+   ```julia
+   function GeometricIntegratorsBase.integrate_step!(sol, history, params,
+           int::GeometricIntegrator{<:MyMethod, <:AbstractProblemSDE})
+       sample_noise!(int, sol)
+       stage_initial_guess!(sol, history, params, int)
+       status = solve_step!(int, sol, params)
+       update!(sol, params, nlsolution(int), int)
+       return status
    end
    ```
 
