@@ -282,10 +282,11 @@ function GeometricIntegratorsBase.integrate_step!(sol, history, params,
     stage_initial_guess!(sol, history, params, int)
 
     # call the nonlinear solver
-    local solverstatus = solve_with_status!(nlsolution(int), solver(int), solverstate(int),
-        (sol, params, int))
-    check_solver_status(solverstatus, int)
+    status = solve_step!(int, sol, params)
 
     # compute the final update
     update!(sol, params, nlsolution(int), int)
+
+    # the run reads the status of the solve
+    return status
 end
