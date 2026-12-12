@@ -31,9 +31,10 @@ written up here.
   RungeKutta 0.6 can no longer install this version.
 - The tests and the docs run against GeometricIntegrators 0.21 only: `test/Project.toml`
   `"0.18.6, 0.19"` → `"0.21"` and `docs/Project.toml` `"0.18, 0.19"` → `"0.21"`, because
-  GeometricIntegrators 0.21 is the first release on GeometricIntegratorsBase 0.8. The test floor
-  of GeometricProblems rises to 0.10.1 (`"0.10"` → `"0.10.1"`), the first release that admits
-  GeometricSolutions 0.7. `InteractiveUtils` is a test dependency. This closes K9 of
+  GeometricIntegrators 0.21 is the first release on GeometricIntegratorsBase 0.8. The floor of
+  GeometricProblems rises to 0.10.1 (`"0.10"` → `"0.10.1"`) in `test/Project.toml`,
+  `docs/Project.toml` and `scripts/Project.toml`, the first release that admits GeometricSolutions
+  0.7. `InteractiveUtils` is a test dependency. This closes K9 of
   `KNOWN_ISSUES.md`, a `docs/Project.toml` that admitted GeometricIntegrators 0.18.
 - **Julia 1.13 is the floor** (`[compat] julia = "1.13"`, from 1.12), because every registered
   version of GeometricSolvers, and GeometricIntegratorsBase from 0.7.3, admit Julia 1.13 and

@@ -13,5 +13,5 @@ StochasticIntegrators = {path = ".."}
 
 [compat]
 GeometricIntegratorsBase = "0.8"
-GeometricProblems = "0.10"
+GeometricProblems = "0.10.1"
 RungeKutta = "0.7.1"
