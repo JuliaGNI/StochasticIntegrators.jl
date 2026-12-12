@@ -20,8 +20,8 @@ StochasticIntegrators = {path = ".."}
 [compat]
 Aqua = "0.8.14"
 Documenter = "1"
-GeometricIntegrators = "0.19"
-GeometricProblems = "0.10"
+GeometricIntegrators = "0.21"
+GeometricProblems = "0.10.1"
 InteractiveUtils = "1"
 SafeTestsets = "0.1"
 Statistics = "1"
