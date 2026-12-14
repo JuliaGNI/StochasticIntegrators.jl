@@ -27,10 +27,10 @@ import GeometricSolutions: initialtime
 
 import GeometricIntegratorsBase: GeometricIntegrator, GeometricMethod,
                                  Cache, IntegratorCache,
-                                 cache, nlsolution, solver, solverstate,
+                                 cache, nlsolution,
                                  problem, method,
                                  integrate_step!, components!, residual!, update!,
-                                 default_solver, check_solver_status,
+                                 default_solver, solve_step!,
                                  default_extrapolation, NoExtrapolation,
                                  isexplicit, isimplicit
 
@@ -38,11 +38,8 @@ import RungeKutta: AbstractTableau, Tableau, TableauGauss,
                    TableauLobattoIIIA, TableauLobattoIIIB, TableauLobattoIIID,
                    istrilstrict
 
-# The implicit families answer a GeometricSolvers method as their `default_solver`. Loading
-# GeometricSolvers here also loads the extension of GeometricIntegratorsBase that builds the solver
-# from that method and extends SimpleSolvers' `solve_with_status!` for it.
+# The implicit families answer a GeometricSolvers method as their `default_solver`.
 import GeometricSolvers
-import SimpleSolvers: solve_with_status!
 
 export StochasticMethod, SDEMethod, PSDEMethod, SPSDEMethod
 export convergence, truncation, nstages, noisedims

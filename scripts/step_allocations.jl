@@ -1,16 +1,11 @@
 #
 # Per-step allocations of the six method families on the Kubo problems.
 #
-# This is the check behind the allocation table in `CHANGELOG.md`, *Performance*. The claim it
-# establishes is that `integrate_step!` allocates **nothing** for the two explicit families on
-# their default, and for the four implicit families with `solver = SimpleSolvers.Newton()` — the
-# tableau fields carry one type parameter per Butcher tableau, so a stage loop infers
-# `tab.qdrift.a[i,j]` concretely and does not materialise the `SMatrix` on the heap.
-#
-# On their default, GeometricSolvers' `Newton()`, the implicit families allocate in each step:
-# the GeometricSolvers extension of GeometricIntegratorsBase holds the solver in a
-# `RefValue{Any}`, so the step solve dispatches at run time (`KNOWN_ISSUES.md`, K8). The script
-# reports that figure and asserts nothing about it.
+# This is the check behind the allocation figures in `CHANGELOG.md`, *Performance*. The claim it
+# establishes is that `integrate_step!` allocates **nothing** for all six families on their
+# default solver: none for the two explicit families, GeometricSolvers' `Newton()` for the four
+# implicit ones. The tableau fields carry one type parameter per Butcher tableau, so a stage loop
+# infers `tab.qdrift.a[i,j]` concretely and does not materialise the `SMatrix` on the heap.
 #
 # Two measurements, because neither is sufficient on its own:
 #
@@ -23,12 +18,12 @@
 #      and is not meant to: it measures the solution storage, is identical for every method of
 #      the same problem type, and is outside this package.
 #
-# B minus A is the framework's share. That it comes out the same for every method — and the same
-# on the code before the change, where A was in the tens of kilobytes — is what says the residual
-# is not method-dependent.
+# B minus A is the framework's share. That it comes out the same for every method of a problem
+# type is what says the residual is not method-dependent.
 #
-# Run with `--check-bounds=auto`. `Pkg.test()` defaults to `--check-bounds=yes`, which changes
-# allocation behaviour; a figure measured under it does not establish the claim.
+# Run with `--check-bounds=auto`. `Pkg.test()` runs with `--check-bounds=yes` on Julia 1.12 and
+# earlier, which changes allocation behaviour; a figure measured under it does not establish the
+# claim.
 #
 # Usage:  julia --project=scripts --check-bounds=auto scripts/step_allocations.jl
 #
@@ -40,39 +35,30 @@ using Test
 
 import GeometricIntegratorsBase as GIB
 import GeometricProblems.KuboOscillator as Kubo
-import SimpleSolvers
 
 # `problem` is the constructor rather than a built problem, so B can rebuild it at another length.
-# An implicit family runs twice: on its default solver and with `SimpleSolvers.Newton()`.
+# Each family runs on its default solver.
 const CASES = [
-    (name = "SERK", problem = sdeproblem, method = BurrageE1(), implicit = false),
-    (name = "SIRK", problem = sdeproblem, method = StochasticGLRK(1), implicit = true),
-    (name = "WERK", problem = sdeproblem, method = RoesslerRS1(), implicit = false),
-    (name = "WIRK", problem = sdeproblem, method = SRKw1(), implicit = true),
-    (name = "SIPRK", problem = psdeproblem,
-        method = StochasticStoermerVerlet(), implicit = true),
-    (name = "SISPRK", problem = spsdeproblem,
-        method = ModifiedStochasticStoermerVerlet(),
-        implicit = true)
+    (name = "SERK", problem = sdeproblem, method = BurrageE1()),
+    (name = "SIRK", problem = sdeproblem, method = StochasticGLRK(1)),
+    (name = "WERK", problem = sdeproblem, method = RoesslerRS1()),
+    (name = "WIRK", problem = sdeproblem, method = SRKw1()),
+    (name = "SIPRK", problem = psdeproblem, method = StochasticStoermerVerlet()),
+    (name = "SISPRK", problem = spsdeproblem, method = ModifiedStochasticStoermerVerlet())
 ]
 
-# Each route is a label, the keyword arguments of `GeometricIntegrator` and `integrate`, and
-# whether the script asserts a zero per-step figure for it.
-const DEFAULT = (label = "default", kwargs = (;), asserted = false)
-const SIMPLE = (label = "SimpleSolvers", kwargs = (; solver = SimpleSolvers.Newton()),
-    asserted = true)
-const EXPLICIT = (label = "default", kwargs = (;), asserted = true)
-
-routes(case) = case.implicit ? (DEFAULT, SIMPLE) : (EXPLICIT,)
-
-"Median of `n` `@allocated` measurements of one `integrate_step!`, after `warmup` steps."
-function step_allocations(problem, method; warmup = 10, n = 30, kwargs...)
+"""
+Median of `n` `@allocated` measurements of one `step` (by default `integrate_step!`), after
+`warmup` steps.
+"""
+function step_allocations(problem, method; step = GIB.integrate_step!, warmup = 10, n = 30,
+        kwargs...)
     int = GeometricIntegrator(problem, method; kwargs...)
     solstep = GIB.solutionstep(int, GIB.Solution(problem)[0])
     current, history = GIB.current(solstep), GIB.history(solstep)
     params = GIB.parameters(solstep)
 
-    step!() = GIB.integrate_step!(current, history, params, int)
+    step!() = step(current, history, params, int)
 
     for _ in 1:warmup
         step!()
@@ -97,30 +83,39 @@ function marginal_allocations(constructor, method; n₁ = 100, n₂ = 1100, samp
 end
 
 @printf("julia %s, check_bounds=%d\n\n", VERSION, Base.JLOptions().check_bounds)
-@printf("%-8s %-14s %14s %16s %16s\n", "method", "solver", "per step (B)",
-    "per run step (B)", "framework (B)")
+@printf("%-8s %14s %16s %16s\n", "method", "per step (B)", "per run step (B)",
+    "framework (B)")
 
-"Measure A and B for one case on one route, and print its row."
-function measure(case, route)
-    per_step = step_allocations(case.problem(), case.method; route.kwargs...)
-    per_run = marginal_allocations(case.problem, case.method; route.kwargs...)
-    @printf("%-8s %-14s %14d %16.2f %16.2f\n", case.name, route.label, per_step, per_run,
-        per_run - per_step)
-    (name = case.name, route = route.label, asserted = route.asserted, per_step,
-        framework = per_run - per_step)
+"Measure A and B for one case on its default solver, and print its row."
+function measure(case)
+    per_step = step_allocations(case.problem(), case.method)
+    per_run = marginal_allocations(case.problem, case.method)
+    @printf("%-8s %14d %16.2f %16.2f\n", case.name, per_step, per_run, per_run - per_step)
+    (name = case.name, per_step, framework = per_run - per_step)
 end
 
-results = [measure(case, route) for case in CASES for route in routes(case)]
+asserted = [measure(case) for case in CASES]
 
-asserted = filter(r -> r.asserted, results)
+# The positive control: a step that also copies `q` into a container of abstract element type,
+# which the compiler cannot elide, measured through the same closure as the six rows. A 0 B here
+# would say that `step_allocations` sees no allocation at all.
+const SINK = Ref{Any}()
+function copying_step(current, history, params, int)
+    GIB.integrate_step!(current, history, params, int)
+    SINK[] = copy(current.q)
+end
+control = step_allocations(sdeproblem(), StochasticGLRK(1); step = copying_step)
+@printf("%-8s %14d\n", "control", control)
 
 @testset "step allocations" begin
-    # Six asserted rows: the two explicit families and the four implicit ones with SimpleSolvers.
+    # Six asserted rows: the two explicit families and the four implicit ones.
     @test length(asserted) == 6
 
-    @testset "$(r.name), $(r.route)" for r in asserted
+    @testset "$(r.name)" for r in asserted
         @test r.per_step == 0
     end
+
+    @test control > 0
 
     # The framework's share is a property of the problem type, not of the method: the four SDE
     # methods must agree with each other, and the two that carry a momentum with each other.

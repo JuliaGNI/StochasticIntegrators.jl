@@ -9,6 +9,7 @@ if "core" in GROUPS
     @safetestset "Noise processes" include("processes.jl")
     @safetestset "Stochastic integrators" include("integrators/integrators.jl")
     @safetestset "Multidimensional noise" include("integrators/multidimensional_noise.jl")
+    @safetestset "Step status" include("integrators/step_status.jl")
 end
 if "doctests" in GROUPS
     @safetestset "Doctests" include("quality/doctests.jl")

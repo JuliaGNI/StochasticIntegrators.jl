@@ -279,9 +279,7 @@ function GeometricIntegratorsBase.integrate_step!(sol, history, params,
     sample_noise!(int, sol)
     stage_initial_guess!(sol, history, params, int)
 
-    local solverstatus = solve_with_status!(nlsolution(int), solver(int), solverstate(int),
-        (sol, params, int))
-    check_solver_status(solverstatus, int)
-
+    status = solve_step!(int, sol, params)
     update!(sol, params, nlsolution(int), int)
+    return status
 end

@@ -16,23 +16,29 @@ written up here.
 
 ### Compatibility
 
-- The floors rise to GeometricBase 0.15.5 (from 0.15.0) and GeometricIntegratorsBase 0.7.4
-  (from 0.6.9): `"0.15.0"` → `"0.15.5"` and `"0.6.9, 0.7"` → `"0.7.4"`. The new interface test
-  calls `GeometricBase.interface_violations`, which first appears in GeometricBase 0.15.4, and its
-  method for `GeometricMethod`, which first appears in GeometricIntegratorsBase 0.7.2. The
-  GeometricSolvers default of the implicit families needs GeometricIntegratorsBase 0.7.4, the
-  first version that accepts a GeometricSolvers method as the answer of `default_solver`.
-  GeometricBase 0.15.5 is the version the test ran against. GeometricIntegratorsBase 0.6 is no
-  longer admitted.
-- The tests run against GeometricIntegrators 0.19 only: `test/Project.toml` `"0.18.6, 0.19"` →
-  `"0.19"`, because GeometricIntegrators 0.18 requires GeometricIntegratorsBase 0.6 and cannot
-  resolve with the new floor. `InteractiveUtils` is a test dependency.
+- **GeometricIntegratorsBase 0.8 is required** (`"0.6.9, 0.7"` → `"0.8"`): GeometricIntegratorsBase
+  0.6 and 0.7 are no longer admitted. The floors of GeometricEquations, GeometricSolutions and
+  GeometricSolvers are those of GeometricIntegratorsBase 0.8.0: GeometricEquations `"0.21.5"` →
+  `"0.21.9"`, GeometricSolutions `"0.6.6, 0.7"` → `"0.7.4"`, and GeometricSolvers, a new
+  dependency, `"0.1.5"`.
+- GeometricBase rises to 0.15.5 (`"0.15.0"` → `"0.15.5"`). The new interface test calls
+  `GeometricBase.interface_violations`, which first appears in GeometricBase 0.15.4; 0.15.5 is the
+  version the test ran against.
+- **SimpleSolvers is no longer a dependency.**
+- RungeKutta rises to 0.7.1 (`"0.6.4"` → `"0.7.1"`, also in `scripts/Project.toml`). The package's
+  own code needs nothing of 0.7.1; the test and docs environments need GeometricIntegrators 0.21,
+  which requires RungeKutta 0.7.1, so no older RungeKutta can be tested. A caller who needs
+  RungeKutta 0.6 can no longer install this version.
+- The tests and the docs run against GeometricIntegrators 0.21 only: `test/Project.toml`
+  `"0.18.6, 0.19"` → `"0.21"` and `docs/Project.toml` `"0.18, 0.19"` → `"0.21"`, because
+  GeometricIntegrators 0.21 is the first release on GeometricIntegratorsBase 0.8. The floor of
+  GeometricProblems rises to 0.10.1 (`"0.10"` → `"0.10.1"`) in `test/Project.toml`,
+  `docs/Project.toml` and `scripts/Project.toml`, the first release that admits GeometricSolutions
+  0.7. `InteractiveUtils` is a test dependency. This closes K9 of
+  `KNOWN_ISSUES.md`, a `docs/Project.toml` that admitted GeometricIntegrators 0.18.
 - **Julia 1.13 is the floor** (`[compat] julia = "1.13"`, from 1.12), because every registered
   version of GeometricSolvers, and GeometricIntegratorsBase from 0.7.3, admit Julia 1.13 and
   later only. A caller on Julia 1.12 can no longer install this version.
-- GeometricSolvers 0.1.2 is a dependency (`[compat]` `"0.1.2"`). SimpleSolvers stays a
-  dependency: the step solves call its `solve_with_status!`, which the GeometricSolvers extension
-  of GeometricIntegratorsBase extends.
 
 ### Changed
 
@@ -41,9 +47,19 @@ written up here.
   `Newton()`. GeometricSolvers' `Newton()` takes the full Newton step, where SimpleSolvers'
   searches the line, and stops after at most 100 iterations, where SimpleSolvers' stops after
   1000. On the Kubo oscillator tests of the six implicit methods that the energy tests run, the two
-  defaults give the same trajectory. A caller who passes `solver = SimpleSolvers.Newton()` still
-  gets SimpleSolvers' solver, and a caller who needs more iterations passes `max_iterations`.
-  `test/methods.jl` checks the default of one instance of each implicit family.
+  defaults give the same trajectory. A caller who needs more iterations passes `max_iterations`.
+  A `solver = SimpleSolvers.Newton()` is refused by GeometricIntegratorsBase with an
+  `ArgumentError`. `test/methods.jl` checks the default of one instance of each implicit family.
+- **The step of an implicit family returns the status of its solve.** The `integrate_step!` of
+  `SIRK`, `SIPRK`, `SISPRK` and `WIRK` calls GeometricIntegratorsBase's `solve_step!` and returns
+  its `GeometricSolvers.SolverStatus`. A failed solve no longer throws a
+  `NonlinearSolverException`: the run reads the status into `sol.retcode` and `sol.stats`, warns
+  under the default `on_failure = :warn` and goes on, and throws an `ErrorException` under
+  `on_failure = :error`. A `NaN` start ends the run with `ReturnCode.Unstable`. A caller who
+  passes `record` gets the status of each step. `test/integrators/step_status.jl`, in the group
+  `core`, checks a converging run, a `Float32` run, the refusal of a `Float64` record for a
+  `Float32` run, a run capped at `max_iterations = 1, f_abstol = 0.0` under both values of
+  `on_failure`, and a `NaN` start, for one instance of each implicit family.
 - `test/quality/interface.jl`, in the group `core`, checks that one instance of each method type
   of this package (`SERK`, `SIRK`, `SIPRK`, `SISPRK`, `WERK`, `WIRK`) keeps the `AbstractMethod`
   contract: `GeometricBase.interface_violations` returns no entry. A second check walks the
@@ -53,15 +69,13 @@ written up here.
 
 ### Performance
 
-- On the GeometricSolvers default, the step of the implicit families allocates: one
-  `integrate_step!` allocates 1360 B for `SIRK`, 1792 B for `WIRK`, 2576 B for `SIPRK` and
-  3232 B for `SISPRK` (GeometricIntegratorsBase 0.7.4, GeometricSolvers 0.1.3, Julia 1.13.4,
-  `--check-bounds=auto`). The cause is the run-time dispatch of the step solve in the
-  GeometricSolvers extension of GeometricIntegratorsBase (`KNOWN_ISSUES.md`, K8). With
-  `solver = SimpleSolvers.Newton()`, the default before this change, the step of these families
-  allocates nothing, as does the step of `SERK` and `WERK`. `scripts/step_allocations.jl` reports
-  the default's figures and asserts the zero for the other routes; SimpleSolvers joins
-  `scripts/Project.toml` for it.
+- On its default solver, one `integrate_step!` of each of the six families allocates 0 B: `SERK`
+  and `WERK`, and `SIRK`, `WIRK`, `SIPRK` and `SISPRK` on GeometricSolvers' `Newton()`
+  (GeometricIntegratorsBase 0.8.0, GeometricSolvers 0.1.8, Julia 1.13.5, `--check-bounds=auto`).
+  This closes K8 of `KNOWN_ISSUES.md`, the per-step allocation of the implicit families on
+  GeometricIntegratorsBase 0.7.4. `scripts/step_allocations.jl` measures each family on its
+  default solver and asserts the zero for all six, and asserts that a control step that copies
+  its state allocates more than 0 B through the same measurement.
 
 ## [0.3.3] — 2026-11-15
 

@@ -33,10 +33,10 @@
 - kind: upstream
 - found: 2026-09-02
 
-### K4 · `ExplicitImports` reports 8 explicit imports and 4 qualified accesses of names that are not `public` upstream
+### K4 · `ExplicitImports` reports explicit imports and qualified accesses of names that are not `public` upstream
 
 - location: —
-- evidence: — `method`, `solver`, `solverstate`, `components!`, `residual!`, `solversize`,
+- evidence: — `method`, `components!`, `residual!`, `solversize`,
   `IntegratorCache`, `CacheType`, `AbstractTableau`, `istrilstrict`. These are the ordinary
   interface of the ecosystem and are used as intended; the dependencies simply do not declare
   `public` for them yet. `check_no_stale_explicit_imports` does pass, which is the part that keeps
@@ -67,35 +67,24 @@
 - kind: not verified
 - found: 2026-09-26
 
-## Found when the implicit families moved to GeometricSolvers
+## Upstream, found with the move to GeometricIntegratorsBase 0.8
 
-### K8 · With the GeometricSolvers default, the step solve of the implicit families dispatches at run time, so `integrate_step!` of `SIRK`, `SIPRK`, `SISPRK` and `WIRK` allocates.
+### K10 · A `SIRK` run on a Kubo problem with a large initial condition ends `Stalled` under the default `f_abstol`.
 
-- location: `src/integrators/sirk.jl:285`
-- evidence: the step solves are `src/integrators/sirk.jl:285`, `siprk.jl:363`, `sisprk.jl:302`
-  and `wirk.jl:282`. The GeometricSolvers extension of GeometricIntegratorsBase 0.7.4 holds its
-  solver in a `held::Base.RefValue{Any}` (`ext/GeometricIntegratorsBaseGeometricSolversExt.jl:32`),
-  because a typed field would make a type cycle, so `GS.solve!(held, x, params)` (line 81)
-  dispatches at run time. In 0.7.4 its status is not inferred either:
-  `Base.return_types(solve_with_status!, …)` on the integrator of `StochasticGLRK(1)` and of
-  `SRKw1()` gives `Any[GeometricSolvers.SolverStatus]`; with `solver = SimpleSolvers.Newton()` it
-  is concrete. One warm `integrate_step!`, the median of 30, in a cold process with
-  `--check-bounds=auto` on Julia 1.13.4, allocates 1360 B for `SIRK`, 1792 B for `WIRK`, 2576 B
-  for `SIPRK` and 3232 B for `SISPRK` on the default, and 0 B for each with
-  `solver = SimpleSolvers.Newton()`. `scripts/step_allocations.jl` asserts 0 B for these four
-  families with `solver = SimpleSolvers.Newton()` and reports the default's figure with no
-  assertion. GeometricIntegratorsBase `main` at 0abe2f4, which asserts the status as
-  `GS.SolverStatus{R}` (JuliaGNI/GeometricIntegratorsBase.jl#70, not released), gives 992, 1424,
-  2208 and 2864 B: the assertion removes 368 B per step, and the run-time dispatch on the held
-  solver keeps the rest. The trajectories are the same on both solvers.
+- location: GeometricIntegratorsBase 0.8.1, `src/solvers.jl:48`
+- evidence: GeometricIntegratorsBase's default `f_abstol` is absolute,
+  `max(8, solversize(method, problem)) * eps(datatype(problem))`, 1.8e-15 for `StochasticGLRK(1)`
+  on `sdeproblem`. The residual of the stage equations scales with the state, and at a large
+  state Newton stops at a round-off floor above that bound. Under `Random.seed!(1234)`, with
+  `sdeproblem([s, 0.0])` and the other Kubo defaults, ten steps (GeometricIntegratorsBase 0.8.1,
+  GeometricSolvers 0.1.9, Julia 1.13.5): starts of 0.5, 5, 50 and 500 end `Success`; a start of
+  5000 ends `Stalled` with one failed step (step 4, `STALLED` after 2 iterations at
+  `fnorm = 7.1e-15`); a start of 50000 ends `Stalled` with five (step 1 at `fnorm = 1.4e-14`).
+  The run goes on under the default `on_failure = :warn` and accepts all ten steps; only its
+  `retcode` and `nnonlinconvfail` report the stall. With another draw, a start of 1000 ended
+  `Stalled` and one of 4000 `MaxIters`. `SRKw1()`, `StochasticStoermerVerlet()` and
+  `ModifiedStochasticStoermerVerlet()` end `Success` at every start up to 50000. A caller with a
+  large state passes an `f_abstol` that scales with it. This package adds no arithmetic to the
+  stopping test.
 - kind: upstream
-- found: #46
-
-### K9 · `docs/Project.toml` admits GeometricIntegrators 0.18, which cannot resolve with the GeometricIntegratorsBase floor.
-
-- location: `docs/Project.toml:13`
-- evidence: line 13 reads `GeometricIntegrators = "0.18, 0.19"`. GeometricIntegrators 0.18
-  requires GeometricIntegratorsBase 0.6, and `Project.toml` admits GeometricIntegratorsBase 0.7.4
-  and later only. `test/Project.toml` holds `"0.19"` for the same reason.
-- kind: defect
-- found: 2026-12-03
+- found: 2026-12-14; the edge "extreme scales" of the spec of the move to GeometricIntegratorsBase 0.8
