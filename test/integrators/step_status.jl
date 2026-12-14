@@ -14,21 +14,20 @@ const SolverStatus = GeometricSolvers.SolverStatus
 # One instance of each implicit family, with the Kubo problem it integrates. `problem(T, q₀, p₀)`
 # builds that problem in the precision `T` from the initial condition `q₀` (and `p₀` where the
 # problem has a momentum), with the default time span, time step and parameters.
+function kubo_keywords(::Type{T}) where {T}
+    (timespan = T.(Kubo.DEFAULT_TIMESPAN), timestep = T(Kubo.Δt),
+        parameters = Kubo.default_parameters(T))
+end
+
 const INSTANCES = (
     (family = "SIRK", method = StochasticGLRK(1), momentum = false,
-        problem = (T, q₀, p₀) -> sdeproblem(T.(q₀); timespan = T.(Kubo.DEFAULT_TIMESPAN),
-            timestep = T(Kubo.Δt), parameters = Kubo.default_parameters(T))),
+        problem = (T, q₀, p₀) -> sdeproblem(T.(q₀); kubo_keywords(T)...)),
     (family = "WIRK", method = SRKw1(), momentum = false,
-        problem = (T, q₀, p₀) -> sdeproblem(T.(q₀); timespan = T.(Kubo.DEFAULT_TIMESPAN),
-            timestep = T(Kubo.Δt), parameters = Kubo.default_parameters(T))),
+        problem = (T, q₀, p₀) -> sdeproblem(T.(q₀); kubo_keywords(T)...)),
     (family = "SIPRK", method = StochasticStoermerVerlet(), momentum = true,
-        problem = (T, q₀, p₀) -> psdeproblem(T.(q₀), T.(p₀);
-            timespan = T.(Kubo.DEFAULT_TIMESPAN), timestep = T(Kubo.Δt),
-            parameters = Kubo.default_parameters(T))),
+        problem = (T, q₀, p₀) -> psdeproblem(T.(q₀), T.(p₀); kubo_keywords(T)...)),
     (family = "SISPRK", method = ModifiedStochasticStoermerVerlet(), momentum = true,
-        problem = (T, q₀, p₀) -> spsdeproblem(T.(q₀), T.(p₀);
-            timespan = T.(Kubo.DEFAULT_TIMESPAN), timestep = T(Kubo.Δt),
-            parameters = Kubo.default_parameters(T)))
+        problem = (T, q₀, p₀) -> spsdeproblem(T.(q₀), T.(p₀); kubo_keywords(T)...))
 )
 
 # The default initial condition of each problem, and one whose first entry is `NaN`.
@@ -53,6 +52,7 @@ const nt = Kubo.nt
 
 const WARNING = r"^GeometricSolvers returned MAXITERS at timestep n=\d+ after 1 iterations"
 const FAILURE = r"^Nonlinear solver failed at timestep n=\d+: GeometricSolvers returned MAXITERS after 1 iterations"
+const REFUSED_RECORD = r"^ArgumentError: record is refused: it takes nothing or an AbstractVector\{GeometricSolvers\.SolverStatus\{Float32\}\}, got a Vector\{(GeometricSolvers\.)?SolverStatus\{Float64\}\}"
 
 @testset "$(rpad("$(inst.family) step status", 80))" for inst in INSTANCES
     q₀, p₀ = initial_condition(inst)
@@ -72,8 +72,14 @@ const FAILURE = r"^Nonlinear solver failed at timestep n=\d+: GeometricSolvers r
         @test sol.stats.naccept == nt
         @test eltype(sol.q[end]) == Float32
         inst.momentum && @test eltype(sol.p[end]) == Float32
-        @test eltype(record) == SolverStatus{Float32}
         @test written_success(record)
+    end
+
+    # The status of a `Float32` step is a `SolverStatus{Float32}`: a record of another element
+    # type is refused with an `ArgumentError`.
+    @testset "record of another element type, Float32" begin
+        @test_throws REFUSED_RECORD integrate(inst.problem(Float32, q₀, p₀), inst.method;
+            record = sentinel_record(Float64, nt))
     end
 
     # One Newton iteration solves the linear stage equations of the Kubo problems to round-off, so

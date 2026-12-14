@@ -47,14 +47,18 @@ const CASES = [
     (name = "SISPRK", problem = spsdeproblem, method = ModifiedStochasticStoermerVerlet())
 ]
 
-"Median of `n` `@allocated` measurements of one `integrate_step!`, after `warmup` steps."
-function step_allocations(problem, method; warmup = 10, n = 30, kwargs...)
+"""
+Median of `n` `@allocated` measurements of one `step` (by default `integrate_step!`), after
+`warmup` steps.
+"""
+function step_allocations(problem, method; step = GIB.integrate_step!, warmup = 10, n = 30,
+        kwargs...)
     int = GeometricIntegrator(problem, method; kwargs...)
     solstep = GIB.solutionstep(int, GIB.Solution(problem)[0])
     current, history = GIB.current(solstep), GIB.history(solstep)
     params = GIB.parameters(solstep)
 
-    step!() = GIB.integrate_step!(current, history, params, int)
+    step!() = step(current, history, params, int)
 
     for _ in 1:warmup
         step!()
@@ -92,6 +96,17 @@ end
 
 asserted = [measure(case) for case in CASES]
 
+# The positive control: a step that also copies `q` into a container of abstract element type,
+# which the compiler cannot elide, measured through the same closure as the six rows. A 0 B here
+# would say that `step_allocations` sees no allocation at all.
+const SINK = Ref{Any}()
+function copying_step(current, history, params, int)
+    GIB.integrate_step!(current, history, params, int)
+    SINK[] = copy(current.q)
+end
+control = step_allocations(sdeproblem(), StochasticGLRK(1); step = copying_step)
+@printf("%-8s %14d\n", "control", control)
+
 @testset "step allocations" begin
     # Six asserted rows: the two explicit families and the four implicit ones.
     @test length(asserted) == 6
@@ -99,6 +114,8 @@ asserted = [measure(case) for case in CASES]
     @testset "$(r.name)" for r in asserted
         @test r.per_step == 0
     end
+
+    @test control > 0
 
     # The framework's share is a property of the problem type, not of the method: the four SDE
     # methods must agree with each other, and the two that carry a momentum with each other.

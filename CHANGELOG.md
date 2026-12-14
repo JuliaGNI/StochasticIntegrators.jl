@@ -57,9 +57,9 @@ written up here.
   under the default `on_failure = :warn` and goes on, and throws an `ErrorException` under
   `on_failure = :error`. A `NaN` start ends the run with `ReturnCode.Unstable`. A caller who
   passes `record` gets the status of each step. `test/integrators/step_status.jl`, in the group
-  `core`, checks a converging run, a `Float32` run, a run capped at `max_iterations = 1,
-  f_abstol = 0.0` under both values of `on_failure`, and a `NaN` start, for one instance of each
-  implicit family.
+  `core`, checks a converging run, a `Float32` run, the refusal of a `Float64` record for a
+  `Float32` run, a run capped at `max_iterations = 1, f_abstol = 0.0` under both values of
+  `on_failure`, and a `NaN` start, for one instance of each implicit family.
 - `test/quality/interface.jl`, in the group `core`, checks that one instance of each method type
   of this package (`SERK`, `SIRK`, `SIPRK`, `SISPRK`, `WERK`, `WIRK`) keeps the `AbstractMethod`
   contract: `GeometricBase.interface_violations` returns no entry. A second check walks the
@@ -74,7 +74,8 @@ written up here.
   (GeometricIntegratorsBase 0.8.0, GeometricSolvers 0.1.8, Julia 1.13.5, `--check-bounds=auto`).
   This closes K8 of `KNOWN_ISSUES.md`, the per-step allocation of the implicit families on
   GeometricIntegratorsBase 0.7.4. `scripts/step_allocations.jl` measures each family on its
-  default solver and asserts the zero for all six.
+  default solver and asserts the zero for all six, and asserts that a control step that copies
+  its state allocates more than 0 B through the same measurement.
 
 ## [0.3.3] — 2026-11-15
 

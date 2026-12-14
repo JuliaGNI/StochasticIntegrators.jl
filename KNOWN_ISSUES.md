@@ -66,3 +66,25 @@
 - evidence: `grep -rn -i explicitimports test Project.toml` prints nothing, so the claim that `check_no_stale_explicit_imports` passes is not checked.
 - kind: not verified
 - found: 2026-09-26
+
+## Upstream, found with the move to GeometricIntegratorsBase 0.8
+
+### K10 · A `SIRK` run on a Kubo problem with a large initial condition ends `Stalled` under the default `f_abstol`.
+
+- location: GeometricIntegratorsBase 0.8.1, `src/solvers.jl:48`
+- evidence: GeometricIntegratorsBase's default `f_abstol` is absolute,
+  `max(8, solversize(method, problem)) * eps(datatype(problem))`, 1.8e-15 for `StochasticGLRK(1)`
+  on `sdeproblem`. The residual of the stage equations scales with the state, and at a large
+  state Newton stops at a round-off floor above that bound. Under `Random.seed!(1234)`, with
+  `sdeproblem([s, 0.0])` and the other Kubo defaults, ten steps (GeometricIntegratorsBase 0.8.1,
+  GeometricSolvers 0.1.9, Julia 1.13.5): starts of 0.5, 5, 50 and 500 end `Success`; a start of
+  5000 ends `Stalled` with one failed step (step 4, `STALLED` after 2 iterations at
+  `fnorm = 7.1e-15`); a start of 50000 ends `Stalled` with five (step 1 at `fnorm = 1.4e-14`).
+  The run goes on under the default `on_failure = :warn` and accepts all ten steps; only its
+  `retcode` and `nnonlinconvfail` report the stall. With another draw, a start of 1000 ended
+  `Stalled` and one of 4000 `MaxIters`. `SRKw1()`, `StochasticStoermerVerlet()` and
+  `ModifiedStochasticStoermerVerlet()` end `Success` at every start up to 50000. A caller with a
+  large state passes an `f_abstol` that scales with it. This package adds no arithmetic to the
+  stopping test.
+- kind: upstream
+- found: 2026-12-14; the edge "extreme scales" of the spec of the move to GeometricIntegratorsBase 0.8
