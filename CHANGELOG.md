@@ -24,7 +24,7 @@ written up here.
 - GeometricBase rises to 0.15.5 (`"0.15.0"` → `"0.15.5"`). The new interface test calls
   `GeometricBase.interface_violations`, which first appears in GeometricBase 0.15.4; 0.15.5 is the
   version the test ran against.
-- **SimpleSolvers is no longer a dependency**, of the package or of `scripts/Project.toml`.
+- **SimpleSolvers is no longer a dependency.**
 - RungeKutta rises to 0.7.1 (`"0.6.4"` → `"0.7.1"`, also in `scripts/Project.toml`). The package's
   own code needs nothing of 0.7.1; the test and docs environments need GeometricIntegrators 0.21,
   which requires RungeKutta 0.7.1, so no older RungeKutta can be tested. A caller who needs
