@@ -66,6 +66,10 @@ written up here.
   subtypes of `GeometricBase.AbstractMethod` and fails for a concrete method type of this package
   that has no instance in the test. GeometricBase joins the `[deps]` of `test/Project.toml`, so
   the test imports it directly.
+- `test/quality/explicit_imports.jl`, in the group `core`, runs `ExplicitImports.test_explicit_imports`
+  on `StochasticIntegrators`, with `ExplicitImports` (`"1.15"`) in `test/Project.toml` and
+  `problem` imported from its owner `GeometricEquations` instead of `GeometricIntegratorsBase`.
+  This closes K7 of `KNOWN_ISSUES.md`.
 
 ### Performance
 
