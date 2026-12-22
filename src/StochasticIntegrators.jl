@@ -21,14 +21,14 @@ import GeometricBase: equations, name, noise, noisedims, tableau, timestep
 
 import GeometricEquations: AbstractProblemSDE, AbstractProblemPSDE, AbstractProblemSPSDE,
                            AbstractStochasticProcess, WienerProcess, GridProcess,
-                           initial_conditions
+                           initial_conditions, problem
 
 import GeometricSolutions: initialtime
 
 import GeometricIntegratorsBase: GeometricIntegrator, GeometricMethod,
                                  Cache, IntegratorCache,
                                  cache, nlsolution,
-                                 problem, method,
+                                 method,
                                  integrate_step!, components!, residual!, update!,
                                  default_solver, solve_step!,
                                  default_extrapolation, NoExtrapolation,

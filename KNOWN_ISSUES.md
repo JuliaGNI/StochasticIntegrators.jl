@@ -60,13 +60,6 @@
 - kind: docs
 - found: 2026-09-26
 
-### K7 · K4 describes an ExplicitImports check that the test suite does not run.
-
-- location: `test/`
-- evidence: `grep -rn -i explicitimports test Project.toml` prints nothing, so the claim that `check_no_stale_explicit_imports` passes is not checked.
-- kind: not verified
-- found: 2026-09-26
-
 ## Upstream, found with the move to GeometricIntegratorsBase 0.8
 
 ### K10 · A `SIRK` run on a Kubo problem with a large initial condition ends `Stalled` under the default `f_abstol`.
