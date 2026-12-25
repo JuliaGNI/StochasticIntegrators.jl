@@ -26,8 +26,8 @@ written up here.
   version the test ran against.
 - **SimpleSolvers is no longer a dependency.**
 - RungeKutta rises to 0.7.1 (`"0.6.4"` → `"0.7.1"`, also in `scripts/Project.toml`). The package's
-  own code needs nothing of 0.7.1; the test and docs environments need GeometricIntegrators 0.21,
-  which requires RungeKutta 0.7.1, so no older RungeKutta can be tested. A caller who needs
+  own code needs nothing of 0.7.1; the test and docs environments need GeometricIntegrators 0.21 or
+  0.22, which require RungeKutta 0.7.1, so no older RungeKutta can be tested. A caller who needs
   RungeKutta 0.6 can no longer install this version.
 - The tests and the docs run against GeometricIntegrators 0.21 and 0.22: `test/Project.toml`
   `"0.18.6, 0.19"` → `"0.21, 0.22"` and `docs/Project.toml` `"0.18, 0.19"` → `"0.21, 0.22"`, because
