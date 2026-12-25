@@ -39,6 +39,11 @@ written up here.
 - **Julia 1.13 is the floor** (`[compat] julia = "1.13"`, from 1.12), because every registered
   version of GeometricSolvers, and GeometricIntegratorsBase from 0.7.3, admit Julia 1.13 and
   later only. A caller on Julia 1.12 can no longer install this version.
+- **GeometricSolutions 0.8 is allowed** (`"0.7.4"` → `"0.7.4, 0.8"`). The one breaking change of 0.8
+  is that `TimeSeries` loses the type parameter `N`, its number of steps. This package's own code
+  does not name `TimeSeries` and does not change. StochasticIntegrators re-exports it, however, so
+  code of a caller that writes `TimeSeries{T, N}` must read the number of steps with `ntime` when it
+  resolves GeometricSolutions 0.8.
 
 ### Changed
 
