@@ -89,27 +89,18 @@ integrate(sdeproblem(), StochasticGLRK(1; K = 1)).q[end]
 A `GridProcess` fixes the realisation instead of drawing it. It has four uses, and all four are
 things that cannot be done with a `WienerProcess`.
 
-!!! warning "How many increments a GridProcess needs"
+!!! note "How many increments a GridProcess needs"
     `GeometricEquations` validates the length of a `GridProcess` when the problem is built, and
-    rejects one that is too short. The number it requires is *not* simply `(t₁ - t₀) / Δt`: it is
-    `div(t₁ - t₀, Δt, RoundUp)`, which uses exact arithmetic rather than the rounded
-    floating-point division, and the two disagree whenever the step is not exactly representable
-    in binary.
-
-    The Kubo defaults are exactly such a case. `0.1 / 0.01` evaluates to `10.0`, but `0.1` is a
-    shade above one tenth, so the requirement is **eleven** columns for a run that takes ten
-    steps. Derive the length rather than assuming it:
+    rejects one with fewer than `GeometricEquations.ntimesteps(timespan, timestep)` columns.
+    Surplus columns are harmless — the integrator consumes one per step and ignores the rest.
 
     ```@example noise
     tspan, Δt, m = (0.0, 0.1), 0.01, 1
 
-    nw = Int(div(tspan[end] - tspan[begin], Δt, RoundUp))
+    nw = GeometricEquations.ntimesteps(tspan, Δt)   # 10
     gp = GridProcess(randn(m, nw) .* sqrt(Δt))
-
-    nw, Int((tspan[end] - tspan[begin]) / Δt)     # eleven, against the assumed ten
+    nw
     ```
-
-    A surplus column is harmless — the integrator consumes one per step and ignores the rest.
 
 **Reproducibility.** The same increments give the same trajectory, whatever the state of any
 random number generator.
@@ -121,7 +112,7 @@ independently drawn noise they differ by the noise, not by the method.
 import GeometricProblems.KuboOscillator as Kubo
 
 tspan = (0.0, Δt * 100)
-nw = Int(div(tspan[end] - tspan[begin], Δt, RoundUp))   # derived, as in the warning above
+nw = GeometricEquations.ntimesteps(tspan, Δt)
 
 ΔW = randn(1, nw) .* sqrt(Δt)
 prob = SDEProblem(Kubo.kubo_oscillator_sde_v, Kubo.kubo_oscillator_sde_B, GridProcess(ΔW),
