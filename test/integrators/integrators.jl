@@ -119,9 +119,7 @@ end
     @test split.p[end] ≈ unsplit.p[end] atol=1E-12
 
     # and both track the exact solution of the damped oscillator along that same path.
-    # `grid_length` may allow one increment more than the run consumes, so the Wiener path is
-    # summed over the steps actually taken rather than over the whole prescribed grid.
-    local W = cumsum(vec(path))[ntime(split)]
+    local W = sum(path)
     local qex, pex = exact_solution(tspan[end], W, q₀[begin], p₀[begin], tspan[begin], par)
     @test split.q[end][begin]≈qex atol=1E-2
     @test split.p[end][begin]≈pex atol=1E-2
