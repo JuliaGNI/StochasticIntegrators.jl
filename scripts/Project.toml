@@ -13,6 +13,7 @@ Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 StochasticIntegrators = {path = ".."}
 
 [compat]
+CairoMakie = "0.15"
 GeometricIntegratorsBase = "0.8"
 GeometricProblems = "0.10.1, 0.11"
 RungeKutta = "0.7.1"
