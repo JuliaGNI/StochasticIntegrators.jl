@@ -45,6 +45,28 @@ method and is not a user option.
 See the [documentation](https://JuliaGNI.github.io/StochasticIntegrators.jl/latest) for the
 theory, the available methods and the implementation.
 
+### Long-time energy preservation on a shared sample path
+
+Driven by the same `GridProcess` Brownian realization on the stochastic Kubo oscillator
+($H(q, p) = \tfrac{1}{2}(q^2 + p^2)$), explicit `BurrageE1()` spirals inward with secular energy
+drift, symplectic `StochasticStoermerVerlet()` stays bounded near the invariant circle with no
+drift, and `StochasticGLRK(1)` preserves the quadratic Hamiltonian to machine precision
+($\sim 10^{-15}$):
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://juliagni.github.io/GeometricFigures.jl/animations/stochastic/stochastic_kubo_dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="https://juliagni.github.io/GeometricFigures.jl/animations/stochastic/stochastic_kubo_light.webp">
+  <img alt="Stochastic Kubo oscillator phase-space trajectories and relative energy errors on a shared GridProcess sample path: StochasticGLRK(1) stays on the invariant circle to machine precision (~1e-15) and StochasticStoermerVerlet stays bounded, while explicit BurrageE1 spirals inward." src="https://juliagni.github.io/GeometricFigures.jl/animations/stochastic/stochastic_kubo_light.webp" width="100%">
+</picture>
+
+Reproduce this animation from the repository root (requiring `img2webp` on `PATH`, or pass
+`--keyframes-only` for static PNGs):
+
+```sh
+julia --startup-file=no --project=scripts -e 'using Pkg; Pkg.instantiate()'
+julia --startup-file=no --project=scripts scripts/readme_animations.jl --results-dir results
+```
+
 ## Verification
 
 Three scripts in `scripts/` establish the claims the package makes, and are worth running before
